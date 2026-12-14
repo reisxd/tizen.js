@@ -140,7 +140,11 @@ class TizenCertificateCreator {
         const certPem = forge.pki.certificateToPem(cert);
         const developerCa = readFileSync(join(homedir(), 'share/.tizen-cert/developer/tizen-developer-ca.cer'), 'utf-8');
 
-        const pkcs12 = forge.pkcs12.toPkcs12Asn1(developerPrivateKey, [certPem, developerCa], authorInfo.password, {
+        // The p12 must carry the leaf key (`key`), not the CA's private
+        // key. With the CA key, packageSigner signs with a key that does not
+        // match the leaf cert embedded in the signature, and pkgcmd on the TV
+        // rejects the package ("Signed with wrong key").
+        const pkcs12 = forge.pkcs12.toPkcs12Asn1(key.privateKey, [certPem, developerCa], authorInfo.password, {
             generateLocalKeyId: true,
             friendlyName: 'UserCertificate'
         });
